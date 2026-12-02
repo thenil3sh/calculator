@@ -20,15 +20,42 @@
             <h2>well, it doesn't mind them</h2>
         </div>
         <div id="canvas-container">
-            <canvas id="canvas"></canvas>
+            <div id="canvas-stage">
+                <canvas id="canvas"></canvas>
+                <div id="wasm-loader" role="status" aria-live="polite">
+                    <div class="loader-track" aria-hidden="true">
+                        <div class="loader-bar"></div>
+                    </div>
+                    <span id="loader-status">loading calculator...</span>
+                </div>
+            </div>
         </div>
         <script type="module">
             import init from "./pkg/calc.js";
-            init().catch((error) => {
-                if (!error?.message?.startsWith("Using exceptions for control flow,")) {
+
+            const stage = document.getElementById("canvas-stage");
+            const status = document.getElementById("loader-status");
+            const markReady = () => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        stage?.classList.add("is-ready");
+                    });
+                });
+            };
+
+            init()
+                .then(markReady)
+                .catch((error) => {
+                    if (error?.message?.startsWith("Using exceptions for control flow,")) {
+                        markReady();
+                        return;
+                    }
+                    stage?.classList.add("has-error");
+                    if (status) {
+                        status.textContent = "failed to load calculator";
+                    }
                     throw error;
-                }
-            });
+                });
         </script>
     </div>
 </body>

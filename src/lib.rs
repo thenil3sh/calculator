@@ -121,7 +121,7 @@ pub fn wasm_main() {
         if let (Ok(w), Ok(h)) = (browser_window.inner_width(), browser_window.inner_height()) {
             if let (Some(vw), Some(vh)) = (w.as_f64(), h.as_f64()) {
                 if vw > 0.0 && vh > 0.0 {
-                    let reserved_h = if vw <= 910.0 { 160.0 } else { 200.0 };
+                    let reserved_h = if vw <= 910.0 { 160.0 } else { 212.0 };
                     let target_w = (vw - 24.0).clamp(300.0, 400.0) as f32;
                     let target_h = (vh - reserved_h).clamp(400.0, 600.0) as f32;
                     if target_w < 400.0 || target_h < 600.0 {
