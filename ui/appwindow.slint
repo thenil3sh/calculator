@@ -1,7 +1,7 @@
 import "./JetBrainsMono-Regular.ttf";
-// import { Button } from "std-widgets.slint";
+import { Palette } from "std-widgets.slint";
 export global theme {
-    in property <bool> dark: false;
+    in-out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
     in property <string> font: "JetBrains Mono";
     in property <color> axn-button: theme.dark ? #3c3836 : #ebdbb2;
 }
@@ -401,7 +401,7 @@ export component AppWindow inherits Window {
 
     copy_hint := Hint {
         hint: "Copy Result?";
-        y: ta.has-hover && elements.result_state ? max(root.height * 0.1, root.safe-area-insets.top + 8px) : -50px;
+        y: (ta.has-hover || copy_timer.running) && elements.result_state ? max(root.height * 0.1, root.safe-area-insets.top + 8px) : -50px;
         animate y {
             duration: 500ms;
             easing: ease-in-out-back;

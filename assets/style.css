@@ -114,6 +114,23 @@ canvas:focus {
     text-align: center;
 }
 
+#textarea h5 {
+    opacity: 0.5;
+    font-size: 26.5px;
+    font-weight: 100;
+}
+
+#textarea h3 {
+    opacity: 0.8;
+    font-size: 36px;
+}
+
+#textarea h2 {
+    opacity: 0.9;
+    font-size: 24.5px;
+    font-weight: 500;
+}
+
 @media screen and (max-width: 910px) {
     #main {
         border: none;
@@ -122,7 +139,23 @@ canvas:focus {
         max-width: 100%;
         line-height: 1.2;
         flex-direction: column;
-        padding: 8px 0;
+        padding: 4px 0;
+    }
+
+    #textarea h5 {
+        font-size: 14px;
+    }
+
+    #textarea h3 {
+        font-size: 20px;
+    }
+
+    #textarea h2 {
+        font-size: 13px;
+    }
+
+    #canvas-container {
+        padding: 6px 0;
     }
 
     #nav {
@@ -133,12 +166,20 @@ canvas:focus {
         padding: 0;
     }
 
+    #nav a {
+        padding: 4px 8px;
+    }
+
+    #nav a img {
+        height: 28px;
+    }
+
     body {
         display: flex;
         flex-direction: column-reverse;
         align-items: center;
         justify-content: center;
         padding: 8px;
-        gap: 8px;
+        gap: 4px;
     }
 }

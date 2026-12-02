@@ -66,7 +66,17 @@ pub fn copy_to_clipboard(string: SharedString) {
 async fn copy_to_web_clipboard(text: &str) -> Result<(), wasm_bindgen::JsValue> {
     let window = web_sys::window()
         .ok_or_else(|| wasm_bindgen::JsValue::from_str("Failed to access browser window"))?;
+    if !window.is_secure_context() {
+        return Err(wasm_bindgen::JsValue::from_str(
+            "Clipboard API requires a secure (HTTPS) context",
+        ));
+    }
     let clipboard = window.navigator().clipboard();
+    if clipboard.is_undefined() || clipboard.is_null() {
+        return Err(wasm_bindgen::JsValue::from_str(
+            "Clipboard API is unavailable in this browser",
+        ));
+    }
     let promise = clipboard.write_text(text);
     wasm_bindgen_futures::JsFuture::from(promise).await?;
     Ok(())
@@ -92,8 +102,9 @@ pub fn wasm_main() {
         if let (Ok(w), Ok(h)) = (browser_window.inner_width(), browser_window.inner_height()) {
             if let (Some(vw), Some(vh)) = (w.as_f64(), h.as_f64()) {
                 if vw > 0.0 && vh > 0.0 {
+                    let reserved_h = if vw <= 910.0 { 160.0 } else { 200.0 };
                     let target_w = (vw - 24.0).clamp(300.0, 400.0) as f32;
-                    let target_h = (vh - 140.0).clamp(400.0, 600.0) as f32;
+                    let target_h = (vh - reserved_h).clamp(400.0, 600.0) as f32;
                     if target_w < 400.0 || target_h < 600.0 {
                         window
                             .window()
@@ -377,6 +388,7 @@ mod tests {
         let approx = val.approximate();
         assert!(approx.contains('e'));
         assert!(!approx.contains("0e"));
+        assert_eq!(1_000_000_000_000.0_f64.approximate(), "1e12");
     }
 
     #[test]

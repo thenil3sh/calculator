@@ -9,7 +9,7 @@ impl CalculationResult for f64 {
             let e_pos = string.find('e').unwrap();
             format!(
                 "{}{}",
-                string[..e_pos].trim_end_matches('0'),
+                string[..e_pos].trim_end_matches('0').trim_end_matches('.'),
                 &string[e_pos..]
             )
         } else {
