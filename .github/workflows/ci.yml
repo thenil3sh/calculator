@@ -41,6 +41,9 @@ jobs:
       - name: Run unit tests
         run: cargo test
 
+      - name: Run unit tests (wayland)
+        run: cargo test --features wayland
+
       - name: Run clippy (desktop)
         run: cargo clippy --all-targets -- -D warnings
 
@@ -164,7 +167,7 @@ jobs:
           HEAD_SHA=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq '.object.sha')
           echo "Workflow SHA: ${{ github.sha }}"
           echo "Current main HEAD: ${HEAD_SHA}"
-          if [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
+          if [ -n "${HEAD_SHA}" ] && [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
             echo "is_head=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_head=false" >> "$GITHUB_OUTPUT"
@@ -177,10 +180,33 @@ jobs:
         with:
           path: _site
 
-  deploy:
-    name: Deploy to GitHub Pages
+  deploy-gate:
+    name: Verify Head Before Deploy
     needs: [check, desktop, android, web]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.web.outputs.is_head == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      is_head: ${{ steps.verify_head.outputs.is_head }}
+    steps:
+      - name: Verify commit is still main HEAD
+        id: verify_head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HEAD_SHA=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq '.object.sha')
+          echo "Workflow SHA: ${{ github.sha }}"
+          echo "Current main HEAD: ${HEAD_SHA}"
+          if [ -n "${HEAD_SHA}" ] && [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
+            echo "is_head=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_head=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping deploy for stale commit ${{ github.sha }}; current main HEAD is ${HEAD_SHA}."
+          fi
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [check, desktop, android, web, deploy-gate]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.deploy-gate.outputs.is_head == 'true'
     concurrency:
       group: pages-deploy
       cancel-in-progress: false
@@ -201,7 +227,7 @@ jobs:
           HEAD_SHA=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq '.object.sha')
           echo "Workflow SHA: ${{ github.sha }}"
           echo "Current main HEAD: ${HEAD_SHA}"
-          if [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
+          if [ -n "${HEAD_SHA}" ] && [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
             echo "is_head=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_head=false" >> "$GITHUB_OUTPUT"

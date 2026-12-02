@@ -41,9 +41,15 @@ pub fn copy_to_clipboard(string: SharedString) {
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), feature = "wayland"))]
-pub fn copy_to_clipboard(string: SharedString) {
+fn build_wl_copy_command(text: &str) -> std::process::Command {
     let mut copy_command = std::process::Command::new("wl-copy");
-    copy_command.arg(string.as_str());
+    copy_command.arg("--").arg(text);
+    copy_command
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), feature = "wayland"))]
+pub fn copy_to_clipboard(string: SharedString) {
+    let mut copy_command = build_wl_copy_command(string.as_str());
 
     match copy_command.status() {
         Ok(status) if status.success() => return,
@@ -410,5 +416,13 @@ mod tests {
         assert_eq!(remove_first_paren(&mut s), "(   ");
         let mut empty = String::new();
         assert_eq!(remove_first_paren(&mut empty), "");
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), feature = "wayland"))]
+    #[test]
+    fn wl_copy_uses_end_of_options_before_negative_numbers() {
+        let cmd = build_wl_copy_command("-5");
+        let args: Vec<_> = cmd.get_args().collect();
+        assert_eq!(args, ["--", "-5"]);
     }
 }
