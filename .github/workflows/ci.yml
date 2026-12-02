@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -44,8 +44,8 @@ jobs:
       - name: Run clippy (desktop)
         run: cargo clippy --all-targets -- -D warnings
 
-      - name: Check wayland feature
-        run: cargo check --features wayland
+      - name: Run clippy (wayland)
+        run: cargo clippy --all-targets --features wayland -- -D warnings
 
       - name: Run clippy (wasm32)
         run: cargo clippy --lib --target wasm32-unknown-unknown -- -D warnings
@@ -125,6 +125,8 @@ jobs:
   web:
     name: Web (WASM) Build
     runs-on: ubuntu-latest
+    outputs:
+      is_head: ${{ steps.verify_head.outputs.is_head }}
     steps:
       - uses: actions/checkout@v4
 
@@ -153,17 +155,37 @@ jobs:
           name: web-dist
           path: _site
 
-      - name: Upload GitHub Pages artifact
+      - name: Verify commit is main HEAD
+        id: verify_head
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HEAD_SHA=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq '.object.sha')
+          echo "Workflow SHA: ${{ github.sha }}"
+          echo "Current main HEAD: ${HEAD_SHA}"
+          if [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
+            echo "is_head=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_head=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping Pages artifact upload for stale commit ${{ github.sha }}; current main HEAD is ${HEAD_SHA}."
+          fi
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.verify_head.outputs.is_head == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: [check, web]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [check, desktop, android, web]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.web.outputs.is_head == 'true'
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -171,6 +193,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - name: Verify commit is still main HEAD
+        id: verify_head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HEAD_SHA=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq '.object.sha')
+          echo "Workflow SHA: ${{ github.sha }}"
+          echo "Current main HEAD: ${HEAD_SHA}"
+          if [ "${{ github.sha }}" = "${HEAD_SHA}" ]; then
+            echo "is_head=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_head=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping deploy for stale commit ${{ github.sha }}; current main HEAD is ${HEAD_SHA}."
+          fi
+
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.verify_head.outputs.is_head == 'true'
         uses: actions/deploy-pages@v4

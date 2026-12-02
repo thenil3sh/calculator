@@ -24,16 +24,19 @@ pub fn init_theme(window: &AppWindow) {
         });
 }
 
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+fn copy_to_system_clipboard(string: &str) -> Result<(), String> {
+    use clipboard::{ClipboardContext, ClipboardProvider};
+    let mut ctx = ClipboardContext::new()
+        .map_err(|reason| format!("Error initializing clipboard : {reason}"))?;
+    ctx.set_contents(string.to_string())
+        .map_err(|reason| format!("Error copying : {reason}"))
+}
+
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(feature = "wayland")))]
 pub fn copy_to_clipboard(string: SharedString) {
-    use clipboard::{ClipboardContext, ClipboardProvider};
-    match ClipboardContext::new() {
-        Ok(mut ctx) => {
-            if let Err(reason) = ctx.set_contents(string.to_string()) {
-                eprintln!("Error copying : {reason}");
-            }
-        }
-        Err(reason) => eprintln!("Error initializing clipboard : {reason}"),
+    if let Err(reason) = copy_to_system_clipboard(string.as_str()) {
+        eprintln!("{reason}");
     }
 }
 
@@ -42,8 +45,18 @@ pub fn copy_to_clipboard(string: SharedString) {
     let mut copy_command = std::process::Command::new("wl-copy");
     copy_command.arg(string.as_str());
 
-    if let Err(reason) = copy_command.status() {
-        eprintln!("Error copying : {reason}");
+    match copy_command.status() {
+        Ok(status) if status.success() => return,
+        Ok(status) => {
+            eprintln!("wl-copy exited with status {status}, falling back to system clipboard");
+        }
+        Err(reason) => {
+            eprintln!("Error copying with wl-copy : {reason}");
+        }
+    }
+
+    if let Err(reason) = copy_to_system_clipboard(string.as_str()) {
+        eprintln!("{reason}");
     }
 }
 
