@@ -23,9 +23,17 @@
             <div id="canvas-stage">
                 <canvas id="canvas"></canvas>
                 <div id="wasm-loader" role="status" aria-live="polite">
-                    <div class="loader-track" aria-hidden="true">
-                        <div class="loader-bar"></div>
-                    </div>
+                    <svg class="loader-spinner" viewBox="0 0 88 88" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="loader-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#cc241d" />
+                                <stop offset="50%" stop-color="#d65d0e" />
+                                <stop offset="100%" stop-color="#fabd2f" />
+                            </linearGradient>
+                        </defs>
+                        <circle class="loader-ring-track" cx="44" cy="44" r="32" />
+                        <circle class="loader-ring-arc" cx="44" cy="44" r="32" />
+                    </svg>
                     <span id="loader-status">loading calculator...</span>
                 </div>
             </div>

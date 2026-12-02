@@ -108,27 +108,26 @@ h5 {
     pointer-events: none;
 }
 
-.loader-track {
-    position: relative;
-    width: min(260px, 82%);
-    height: 24px;
-    padding: 3px;
-    border-radius: 999px;
-    border: 2px solid var(--text-color);
-    background: var(--loader-track);
-    box-shadow: 4px 4px 0 var(--loader-shadow);
-    overflow: hidden;
+.loader-spinner {
+    width: 88px;
+    height: 88px;
+    animation: loader-rotate 1.15s linear infinite;
 }
 
-.loader-bar {
-    height: 100%;
-    width: 55%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #cc241d, #d65d0e, #fabd2f, #fe8019, #cc241d);
-    background-size: 200% 100%;
-    animation:
-        loader-slide 1.35s ease-in-out infinite alternate,
-        loader-gradient 2.2s linear infinite;
+.loader-ring-track {
+    fill: none;
+    stroke: var(--loader-track);
+    stroke-width: 12;
+}
+
+.loader-ring-arc {
+    fill: none;
+    stroke: url(#loader-grad);
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 125 220;
+    transform-origin: 44px 44px;
+    animation: loader-dash 1.4s ease-in-out infinite;
 }
 
 #loader-status {
@@ -142,27 +141,37 @@ h5 {
     overflow-wrap: anywhere;
 }
 
-#canvas-stage.has-error .loader-bar {
-    width: 100%;
+#canvas-stage.has-error .loader-spinner {
     animation: none;
-    background: #cc241d;
 }
 
-@keyframes loader-slide {
+#canvas-stage.has-error .loader-ring-arc {
+    stroke: #cc241d;
+    stroke-dasharray: 202 220;
+    animation: none;
+}
+
+@keyframes loader-rotate {
     0% {
-        transform: translateX(0%);
+        transform: rotate(0deg);
     }
     100% {
-        transform: translateX(81.8%);
+        transform: rotate(360deg);
     }
 }
 
-@keyframes loader-gradient {
+@keyframes loader-dash {
     0% {
-        background-position: 0% 50%;
+        stroke-dasharray: 45 220;
+        stroke-dashoffset: 0;
+    }
+    50% {
+        stroke-dasharray: 140 220;
+        stroke-dashoffset: -40;
     }
     100% {
-        background-position: 200% 50%;
+        stroke-dasharray: 45 220;
+        stroke-dashoffset: -201;
     }
 }
 
