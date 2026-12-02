@@ -53,3 +53,6 @@ resources = "res"
 icon = "@mipmap/ic_launcher"
 label = "calc"
 
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+

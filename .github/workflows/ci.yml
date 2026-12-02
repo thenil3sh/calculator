@@ -108,8 +108,11 @@ jobs:
         with:
           tool: cargo-apk
 
-      - name: Configure Android NDK & build APK
+      - name: Configure Android SDK/NDK & build APK
         run: |
+          SDKMANAGER=$(command -v sdkmanager || find "${ANDROID_HOME}/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-30"
           NDK_DIR=$(ls -d "${ANDROID_HOME}/ndk/"* | sort -V | tail -n 1)
           echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
           ANDROID_NDK_HOME="${NDK_DIR}" cargo apk build --target aarch64-linux-android
