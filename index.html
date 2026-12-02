@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A calculator!!</title>
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<body>
+    <div id="nav">
+        <a href="https://github.com/thenil3sh/">@thenil3sh</a>
+        <a href="https://github.com/thenil3sh/calculator"><img src="assets/github.png" alt="GitHub repository"></a>
+    </div>
+    <div id="main">
+        <div id="textarea">
+            <h5 style="opacity: 0.5; font-size: 26.5px; font-weight: 100;">a very normal calculator</h5>
+            <h3 style="opacity: 0.8; font-size: 36px;">crazy expressions?</h3>
+            <h2 style="opacity: 0.9; font-size: 24.5px; font-weight: 500;">well, it doesn't mind them</h2>
+        </div>
+        <div id="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+        <script type="module">
+            import init from "./pkg/calc.js";
+            init().catch((error) => {
+                if (!error?.message?.startsWith("Using exceptions for control flow,")) {
+                    throw error;
+                }
+            });
+        </script>
+    </div>
+</body>
+
+</html>

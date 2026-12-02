@@ -5,7 +5,7 @@ pub trait CalculationResult {
 impl CalculationResult for f64 {
     fn approximate(&self) -> String {
         if self.to_string().len() >= 12 {
-            let string = format!("{self:1.9e}");
+            let string = format!("{self:.9e}");
             let e_pos = string.find('e').unwrap();
             format!(
                 "{}{}",

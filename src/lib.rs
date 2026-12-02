@@ -1,4 +1,5 @@
-use crate::notation::r#trait::{Notation};
+use crate::notation::r#trait::Notation;
+use dark_light::Mode;
 use slint::{self, SharedString};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,25 +14,62 @@ mod expression;
 
 pub mod notation;
 
-use clipboard::{ClipboardContext, ClipboardProvider};
-
-#[cfg(not(feature = "wayland"))]
-pub fn copy_to_clipboard(string: SharedString) {
-    let mut ctx = ClipboardContext::new().unwrap();
-    ctx.set_contents(string.to_string()).unwrap();
+pub fn init_theme(window: &AppWindow) {
+    window
+        .global::<theme>()
+        .set_dark(match dark_light::detect() {
+            Mode::Dark => true,
+            Mode::Light => false,
+            _ => true,
+        });
 }
 
-#[cfg(feature = "wayland")]
-use std::process::Command;
-
-#[cfg(feature = "wayland")]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), not(feature = "wayland")))]
 pub fn copy_to_clipboard(string: SharedString) {
-    let mut copy_command = Command::new("wl-copy");
-    copy_command.arg(format!("'{}'", string.to_string()));
+    use clipboard::{ClipboardContext, ClipboardProvider};
+    match ClipboardContext::new() {
+        Ok(mut ctx) => {
+            if let Err(reason) = ctx.set_contents(string.to_string()) {
+                eprintln!("Error copying : {reason}");
+            }
+        }
+        Err(reason) => eprintln!("Error initializing clipboard : {reason}"),
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android"), feature = "wayland"))]
+pub fn copy_to_clipboard(string: SharedString) {
+    let mut copy_command = std::process::Command::new("wl-copy");
+    copy_command.arg(string.as_str());
 
     if let Err(reason) = copy_command.status() {
         eprintln!("Error copying : {reason}");
     }
+}
+
+#[cfg(target_os = "android")]
+pub fn copy_to_clipboard(_string: SharedString) {
+    // x11-clipboard is unsupported on Android
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn copy_to_clipboard(string: SharedString) {
+    let text = string.to_string();
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Err(err) = copy_to_web_clipboard(&text).await {
+            web_sys::console::error_1(&err);
+        }
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn copy_to_web_clipboard(text: &str) -> Result<(), wasm_bindgen::JsValue> {
+    let window = web_sys::window()
+        .ok_or_else(|| wasm_bindgen::JsValue::from_str("Failed to access browser window"))?;
+    let clipboard = window.navigator().clipboard();
+    let promise = clipboard.write_text(text);
+    wasm_bindgen_futures::JsFuture::from(promise).await?;
+    Ok(())
 }
 
 #[cfg(target_os = "android")]
@@ -41,6 +79,32 @@ fn android_main(app: slint::android::AndroidApp) {
     let window = AppWindow::new().unwrap();
     handle(&window);
 
+    window.run().unwrap();
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+pub fn wasm_main() {
+    let window = AppWindow::new().unwrap();
+    init_theme(&window);
+
+    if let Some(browser_window) = web_sys::window() {
+        if let (Ok(w), Ok(h)) = (browser_window.inner_width(), browser_window.inner_height()) {
+            if let (Some(vw), Some(vh)) = (w.as_f64(), h.as_f64()) {
+                if vw > 0.0 && vh > 0.0 {
+                    let target_w = (vw - 24.0).clamp(300.0, 400.0) as f32;
+                    let target_h = (vh - 140.0).clamp(400.0, 600.0) as f32;
+                    if target_w < 400.0 || target_h < 600.0 {
+                        window
+                            .window()
+                            .set_size(slint::LogicalSize::new(target_w, target_h));
+                    }
+                }
+            }
+        }
+    }
+
+    handle(&window);
     window.run().unwrap();
 }
 
@@ -255,7 +319,7 @@ pub fn handle(window: &AppWindow) {
 
         // Push the parenthesis string to ui
         app.global::<elements>()
-            .set_paren(SharedString::from(dbg!(&*paren_str)));
+            .set_paren(SharedString::from(&*paren_str));
 
         // what to do if `=` button was pressed
         app.global::<elements>()
@@ -271,4 +335,55 @@ pub fn handle(window: &AppWindow) {
     window.global::<elements>().on_copy(move |string| {
         crate::copy_to_clipboard(string);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::calculation::result::CalculationResult;
+
+    fn eval(expr: &str) -> String {
+        let cell = RefCell::new(expr.to_string());
+        let borrow = cell.borrow_mut();
+        borrow.to_infix().solve().to_string()
+    }
+
+    #[test]
+    fn basic_arithmetic_and_precedence() {
+        assert_eq!(eval("2+3×4"), "14");
+        assert_eq!(eval("(2+3)×4"), "20");
+        assert_eq!(eval("10-3-2"), "5");
+        assert_eq!(eval("8÷2+1"), "5");
+    }
+
+    #[test]
+    fn unary_negative_and_decimals() {
+        assert_eq!(eval("(-5)+3"), "-2");
+        assert_eq!(eval("2×(-3)"), "-6");
+        assert_eq!(eval("0.5+0.25"), "0.75");
+    }
+
+    #[test]
+    fn edge_cases_division_by_zero_and_empty() {
+        assert_eq!(eval(""), "0");
+        assert_eq!(eval("5÷0"), "Infinite");
+        assert_eq!(eval("0÷0"), "Indeterminate");
+        assert_eq!(eval("123+"), "123");
+    }
+
+    #[test]
+    fn large_result_approximation() {
+        let val: f64 = 123_456_789_012_345.0;
+        let approx = val.approximate();
+        assert!(approx.contains('e'));
+        assert!(!approx.contains("0e"));
+    }
+
+    #[test]
+    fn remove_first_paren_behavior() {
+        let mut s = String::from("( ( ");
+        assert_eq!(remove_first_paren(&mut s), "(   ");
+        let mut empty = String::new();
+        assert_eq!(remove_first_paren(&mut empty), "");
+    }
 }

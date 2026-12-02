@@ -108,15 +108,6 @@ export component AppWindow inherits Window {
 
     title: "Calculator";
     icon: @image-url("./calculator.svg");
-    easter := TouchArea {
-        width: 50px;
-        height: 50px;
-        x: 0;
-        y: 0;
-        clicked => {
-            theme.dark = !theme.dark
-        }
-    }
 
     in-out property <length> big_font: 40px;
     in-out property <length> smol_font: 30px;
@@ -132,25 +123,23 @@ export component AppWindow inherits Window {
     min-width: 300px;
     max-width: 1920px;
     max-height: 1200px;
-    preferred-height: 500px;
-    preferred-width: 500px;
-
-    // height: 600px;
-    // width: 400px;
-
+    preferred-height: 600px;
+    preferred-width: 400px;
 
     background: theme.dark ? #282828 : #fbf1c7;
     VerticalLayout {
-        alignment: end;
-        padding: 5px;
-        padding-bottom: 5px;
+        padding-top: max(5px, root.safe-area-insets.top);
+        padding-bottom: max(10px, root.safe-area-insets.bottom);
+        padding-left: max(5px, root.safe-area-insets.left);
+        padding-right: max(5px, root.safe-area-insets.right);
         rect := Rectangle {
             border-color: root.background;
             border-width: 10px;
-            height: root.height * 40%;
+            vertical-stretch: 2;
+            min-height: 140px;
             // Rectangle {
                 expression := Text {
-                x: root.width - self.text.character-count * (elements.result_state ? 18px : 24px) - 20px - scroll_offset_x;
+                x: rect.width - self.text.character-count * (elements.result_state ? 18px : 24px) - 20px - scroll_offset_x;
                 y: rect.height - self.height - Result.height;
                 text: elements.text;
                 horizontal-alignment: right;
@@ -163,7 +152,7 @@ export component AppWindow inherits Window {
             }
 
             parenthesus := Text {
-                x: root.width + 4px - scroll_offset_x - self.text.character-count * (elements.result_state ? 18px : 24px);
+                x: rect.width + 4px - scroll_offset_x - self.text.character-count * (elements.result_state ? 18px : 24px);
                 y: rect.height - self.height - Result.height;
                 text: elements.paren + "|";
                 horizontal-alignment: right;
@@ -187,7 +176,7 @@ export component AppWindow inherits Window {
             // ta := TouchArea { }
 
             Result := Text {
-                x: root.width - self.width - 20px;
+                x: rect.width - self.width - 20px;
                 y: parent.height - self.height;
                 horizontal-alignment: right;
                 text: elements.result;
@@ -204,20 +193,20 @@ export component AppWindow inherits Window {
                 //expression.width < root.width ? expression.x - 50px : 0;
                 y: expression.y - 20px;
                 height: expression.height + Result.height + 20px;
-                width: root.width;
+                width: rect.width;
                 scroll-event(event) => {
                     new_scroll_offset = scroll_offset_x + event.delta-y / 2;
 
 
                     // Clamp scroll_offset_x to ensure it stays within bounds
-                    if (root.width > expression.width) {
+                    if (rect.width > expression.width) {
                         // If the text fits within the window, keep it aligned to the right
                         reject
                     } else {
                         if (new_scroll_offset > 0) {
                             scroll_offset_x = 0;
-                        } else if (new_scroll_offset < root.width - expression.width) {
-                            scroll_offset_x = root.width - expression.width - 20px;
+                        } else if (new_scroll_offset < rect.width - expression.width) {
+                            scroll_offset_x = rect.width - expression.width - 20px;
                         } else {
                             scroll_offset_x = new_scroll_offset + 20px;
                         }
@@ -268,8 +257,9 @@ export component AppWindow inherits Window {
 
     Grid := GridLayout {
             padding: 5px;
-            padding-bottom: 15px;
-            height: root.height * 59%;
+            padding-bottom: 10px;
+            vertical-stretch: 3;
+            min-height: 240px;
             spacing: 4px;
             Row {
                 Button {
@@ -388,15 +378,20 @@ export component AppWindow inherits Window {
                 }
             }
         }
+    }
 
-        Rectangle {
-            width: parent.width;
-            height: 100px;
+    easter := TouchArea {
+        width: 50px;
+        height: 50px;
+        x: root.safe-area-insets.left;
+        y: root.safe-area-insets.top;
+        clicked => {
+            theme.dark = !theme.dark
         }
     }
 
     Hint {
-        y: elements.unclosed_paren && !elements.result_state ? root.height * 0.1 : -50px;
+        y: elements.unclosed_paren && !elements.result_state ? max(root.height * 0.1, root.safe-area-insets.top + 8px) : -50px;
 
         animate y {
             duration: 500ms;
@@ -406,7 +401,7 @@ export component AppWindow inherits Window {
 
     copy_hint := Hint {
         hint: "Copy Result?";
-        y: ta.has-hover && elements.result_state ? root.height * 0.1 : -50px;
+        y: ta.has-hover && elements.result_state ? max(root.height * 0.1, root.safe-area-insets.top + 8px) : -50px;
         animate y {
             duration: 500ms;
             easing: ease-in-out-back;

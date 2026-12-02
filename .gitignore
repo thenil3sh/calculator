@@ -1,6 +1,7 @@
 #build files reside here. . .
 /target
 /pkg
+/_site
 
 #project configuration for Editor
 /.idea
