@@ -31,8 +31,6 @@
             </div>
         </div>
         <script type="module">
-            import init from "./pkg/calc.js";
-
             const stage = document.getElementById("canvas-stage");
             const status = document.getElementById("loader-status");
             const markReady = () => {
@@ -43,19 +41,28 @@
                 });
             };
 
-            init()
-                .then(markReady)
-                .catch((error) => {
-                    if (error?.message?.startsWith("Using exceptions for control flow,")) {
+            (async () => {
+                try {
+                    const { default: init } = await import("./pkg/calc.js");
+                    await init();
+                    markReady();
+                } catch (error) {
+                    const message = typeof error === "string"
+                        ? error
+                        : (error?.message ?? String(error ?? ""));
+                    if (message.startsWith("Using exceptions for control flow,")) {
                         markReady();
                         return;
                     }
                     stage?.classList.add("has-error");
                     if (status) {
-                        status.textContent = "failed to load calculator";
+                        status.textContent = message
+                            ? `failed to load calculator: ${message}`
+                            : "failed to load calculator";
                     }
-                    throw error;
-                });
+                    console.error(error);
+                }
+            })();
         </script>
     </div>
 </body>

@@ -137,6 +137,9 @@ h5 {
     letter-spacing: 0.02em;
     color: var(--text-color);
     opacity: 0.78;
+    text-align: center;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 #canvas-stage.has-error .loader-bar {
@@ -189,7 +192,7 @@ canvas:focus {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: border-color 250ms ease-out, box-shadow 250ms ease-out, transform 250ms ease-out, filter 250ms ease-out;
+    transition: border-color 250ms ease-out, box-shadow 250ms ease-out, filter 250ms ease-out;
     margin: 0;
     color: var(--text-color);
     font-family: 'JetBrains Mono', monospace;
@@ -204,7 +207,6 @@ canvas:focus {
     filter: brightness(120%);
     border-color: var(--text-color);
     box-shadow: 7px 7px 0px var(--text-color);
-    transform: translate(-3px, -3px);
 }
 
 #nav a img {

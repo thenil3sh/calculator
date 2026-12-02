@@ -152,6 +152,12 @@ jobs:
           cp index.html _site/
           cp -r assets _site/
           cp pkg/*.js pkg/*.wasm pkg/*.d.ts _site/pkg/
+          BUILD_V="${GITHUB_SHA::12}"
+          sed -i \
+            -e "s|assets/style.css|assets/style.css?v=${BUILD_V}|g" \
+            -e "s|./pkg/calc.js|./pkg/calc.js?v=${BUILD_V}|g" \
+            -e "s|calc_bg.wasm|calc_bg.wasm?v=${BUILD_V}|g" \
+            _site/index.html _site/pkg/calc.js
 
       - uses: actions/upload-artifact@v4
         with:
